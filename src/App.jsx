@@ -7,6 +7,9 @@ import Login from './components/login'
 import Register from './components/register'
 import Feed from './components/feed'
 
+import { ToastContainer } from 'react-toastify'
+import 'react-toastify/dist/ReactToastify.css'
+
 function App() {
   return (
     <Router>

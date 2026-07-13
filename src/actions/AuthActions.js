@@ -36,14 +36,15 @@ export default class AuthActions {
     /**
      * GET: Get My Profile
      */
-    static getMyProfile() {
-        const token = localStorage.getItem("authToken");
-        return axios({
-            url: `${API_SERVER}/auth/me/`,
-            method: "GET",
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        });
-    }
+    static getMyProfile(directToken = null) {
+    const token = directToken || localStorage.getItem("access_token");
+    
+    return axios({
+        url: `${API_SERVER}/auth/me`, // Removed the trailing slash to match your curl blueprint
+        method: "GET",
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+}
 }

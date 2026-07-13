@@ -1,6 +1,9 @@
 import React from 'react'
 
 export default function Feed() {
+  const firstName = localStorage.getItem('user_first_name') || '';
+  const lastName = localStorage.getItem('user_last_name') || '';
+  const fullName = `${firstName} ${lastName}`.trim() || 'Guest User';
   return (
     <section className="_social_login_wrapper _layout_main_wrapper">
       {/*Feed Section Start*/}
@@ -448,7 +451,7 @@ export default function Feed() {
 								<img src="assets/images/profile.png" alt="Image" className="_nav_profile_img" />
 							</div>
 							<div className="_header_nav_dropdown">
-								<p className="_header_nav_para">Dylan Field</p>
+								<p className="_header_nav_para">{fullName}</p>
 								<button id="_profile_drop_show_btn" className="_header_nav_dropdown_btn _dropdown_toggle" type="button">
 									<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" fill="none" viewBox="0 0 10 6">
 										<path fill="#112032" d="M5 5l.354.354L5 5.707l-.354-.353L5 5zm4.354-3.646l-4 4-.708-.708 4-4 .708.708zm-4.708 4l-4-4 .708-.708 4 4-.708.708z" />
