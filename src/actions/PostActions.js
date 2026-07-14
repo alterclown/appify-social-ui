@@ -6,9 +6,9 @@ export default class PostActions {
      * POST: Create Post
      */
     static createPost(payload) {
-        const token = localStorage.getItem("authToken");
+        const token = localStorage.getItem("access_token");
         return axios({
-            url: `${API_SERVER}/posts/`,
+            url: `${API_SERVER}/posts`,
             method: "POST",
             headers: {
                 Authorization: `Bearer ${token}`
@@ -21,9 +21,9 @@ export default class PostActions {
      * GET: Get Main Feed
      */
     static getMainFeed(params = {}) {
-        const token = localStorage.getItem("authToken");
+        const token = localStorage.getItem("access_token");
         return axios({
-            url: `${API_SERVER}/posts/feed/`,
+            url: `${API_SERVER}/posts`,
             method: "GET",
             headers: {
                 Authorization: `Bearer ${token}`
@@ -36,9 +36,9 @@ export default class PostActions {
      * POST: Toggle Like on Post
      */
     static toggleLikeOnPost(postId) {
-        const token = localStorage.getItem("authToken");
+        const token = localStorage.getItem("access_token");
         return axios({
-            url: `${API_SERVER}/posts/${postId}/like/`,
+            url: `${API_SERVER}/posts/${postId}/like`,
             method: "POST",
             headers: {
                 Authorization: `Bearer ${token}`
@@ -50,9 +50,9 @@ export default class PostActions {
      * GET: Get Post Engagement (Likers)
      */
     static getPostEngagement(postId) {
-        const token = localStorage.getItem("authToken");
+        const token = localStorage.getItem("access_token");
         return axios({
-            url: `${API_SERVER}/posts/${postId}/likers/`,
+            url: `${API_SERVER}/posts/${postId}/likes`,
             method: "GET",
             headers: {
                 Authorization: `Bearer ${token}`

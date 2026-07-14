@@ -1,0 +1,379 @@
+
+import React, { useState, useEffect } from 'react';
+import CommentActions from "../actions/CommentActions"; 
+import PostActions from "../actions/PostActions";       
+
+// Safe placeholder image paths to guarantee styling metrics stay fully intact
+const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80";
+const DUMMY_POST_IMAGE = "https://images.unsplash.com/photo-1501183638710-841dd1904471?w=800&auto=format&fit=crop&q=80";
+
+export default function FeedContent() {
+  const [posts, setPosts] = useState([]);
+  const [postText, setPostText] = useState('');
+  const [commentInputs, setCommentInputs] = useState({}); 
+  const [replyInputs, setReplyInputs] = useState({}); // Tracking separate lines for unique active reply strings
+  const [activeReplyBoxId, setActiveReplyBoxId] = useState(null); // Which comment text input field is currently expanded
+  const [activeComments, setActiveComments] = useState({}); 
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetchMainFeed();
+  }, []);
+
+  const fetchMainFeed = async () => {
+    try {
+      setIsLoading(true);
+      const response = await PostActions.getMainFeed();
+      if (response.data && Array.isArray(response.data.data)) {
+        setPosts(response.data.data);
+      } else if (Array.isArray(response.data)) {
+        setPosts(response.data);
+      } else {
+        setPosts([]);
+      }
+    } catch (error) {
+      console.error("Error fetching main feed:", error);
+      setPosts([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCreatePost = async (e) => {
+    e.preventDefault();
+    if (!postText.trim()) return;
+
+    try {
+      const payload = { text_content: postText, privacy: "public" }; 
+      const response = await PostActions.createPost(payload);
+      const newPost = response.data?.data || response.data;
+      if (newPost) {
+        setPosts([newPost, ...posts]);
+        setPostText('');
+      }
+    } catch (error) {
+      console.error("Error creating post:", error);
+    }
+  };
+
+  const handleToggleLikeOnPost = async (postId) => {
+    try {
+      const response = await PostActions.toggleLikeOnPost(postId);
+      const updatedPostData = response.data?.data || response.data;
+      
+      setPosts(posts.map(p => {
+        if (p.id === postId) {
+          if (updatedPostData && typeof updatedPostData === 'object' && updatedPostData.id) {
+            return { ...p, ...updatedPostData };
+          }
+          return {
+            ...p,
+            is_liked_by_me: !p.is_liked_by_me,
+            likes_count: p.is_liked_by_me ? p.likes_count - 1 : p.likes_count + 1
+          };
+        }
+        return p;
+      }));
+    } catch (error) {
+      console.error("Error toggling like on post:", error);
+    }
+  };
+
+  const handleGetPostEngagement = async (postId) => {
+    try {
+      const response = await PostActions.getPostEngagement(postId);
+      const likers = response.data?.data || response.data;
+      alert(`Users who liked this post: ${JSON.stringify(likers)}`);
+    } catch (error) {
+      console.error("Error fetching post engagement:", error);
+    }
+  };
+
+  const handleLoadComments = async (postId) => {
+    try {
+      const response = await CommentActions.getCommentsForPost(postId);
+      const commentsList = response.data?.data || response.data || [];
+      setActiveComments(prev => ({ ...prev, [postId]: commentsList }));
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+    }
+  };
+
+  const handleAddComment = async (postId, parentCommentId = null) => {
+    // If it has a parent ID, look up text inside the reply target object state, otherwise base input field state
+    const text = parentCommentId ? replyInputs[parentCommentId] : commentInputs[postId];
+    if (!text || !text.trim()) return;
+
+    try {
+      const payload = { 
+        text_content: text.trim(),
+        parent_comment_id: parentCommentId 
+      };
+      
+      await CommentActions.addCommentToPost(postId, payload);
+      
+      // Clear inputs and reload the full updated comment structure
+      if (parentCommentId) {
+        setReplyInputs(prev => ({ ...prev, [parentCommentId]: '' }));
+        setActiveReplyBoxId(null);
+      } else {
+        setCommentInputs(prev => ({ ...prev, [postId]: '' }));
+      }
+      
+      await handleLoadComments(postId);
+      
+      if (!parentCommentId) {
+        setPosts(posts.map(p => p.id === postId ? { ...p, comments_count: p.comments_count + 1 } : p));
+      }
+    } catch (error) {
+      console.error("Error submitting response:", error);
+    }
+  };
+
+  const handleToggleLikeOnComment = async (postId, commentId) => {
+    try {
+      await CommentActions.toggleLikeOnComment(commentId);
+      // Reload dynamic tree values directly to keep like counters balanced instantly
+      await handleLoadComments(postId);
+    } catch (error) {
+      console.error("Error toggling like on comment:", error);
+    }
+  };
+
+  const handleGetCommentEngagement = async (commentId) => {
+    try {
+      const response = await CommentActions.getCommentEngagement(commentId);
+      const likers = response.data?.data || response.data;
+      alert(`Users who liked this comment: ${JSON.stringify(likers)}`);
+    } catch (error) {
+      console.error("Error getting comment engagement:", error);
+    }
+  };
+
+  return (
+    <div className="col-xl-6 col-lg-6 col-md-12 col-sm-12">
+      <div className="_layout_middle_wrap">
+        <div className="_layout_middle_inner">
+
+          {/* CREATE POST BOX */}
+          <div className="_feed_inner_text_area _b_radious6 _padd_b24 _padd_t24 _padd_r24 _padd_l24 _mar_b16">
+            <div className="_feed_inner_text_area_box">
+              <div className="_feed_inner_text_area_box_image">
+                <img src="/assets/images/txt_img.png" onError={(e) => e.target.src = DEFAULT_AVATAR} alt="User" className="_txt_img" />
+              </div>
+              <div className="form-floating _feed_inner_text_area_box_form">
+                <textarea 
+                  className="form-control _textarea" 
+                  placeholder="Write something ..." 
+                  id="feedInputArea"
+                  value={postText}
+                  onChange={(e) => setPostText(e.target.value)}
+                ></textarea>
+                <label className="_feed_textarea_label" htmlFor="feedInputArea">Write something ...</label>
+              </div>
+            </div>
+
+            <div className="_feed_inner_text_area_bottom justify-content-end">
+              <div className="_feed_inner_text_area_btn">
+                <button type="button" onClick={handleCreatePost} className="_feed_inner_text_area_btn_link">
+                  <span>Post</span> 
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* TIMELINE FEED MAP */}
+          {isLoading ? (
+            <div className="text-center _b_radious6 _padd_b24 _padd_t24 _mar_b16" style={{ background: '#fff', padding: '20px' }}>
+              Loading feed data...
+            </div>
+          ) : posts.length === 0 ? (
+            <div className="text-center _b_radious6 _padd_b24 _padd_t24 _mar_b16" style={{ background: '#fff', color: '#666', fontWeight: '500', padding: '30px' }}>
+              No post found
+            </div>
+          ) : (
+            posts.map((post) => (
+              <div key={post.id} className="_feed_inner_timeline_post_area _b_radious6 _padd_b24 _padd_t24 _mar_b16">
+                
+                {/* Post Content Header */}
+                <div className="_feed_inner_timeline_content _padd_r24 _padd_l24">
+                  <div className="_feed_inner_timeline_post_top">
+                    <div className="_feed_inner_timeline_post_box">
+                      <div className="_feed_inner_timeline_post_box_image">
+                        <img 
+                          src={post.author?.profile_image_url || "/assets/images/post_img.png"} 
+                          onError={(e) => e.target.src = DEFAULT_AVATAR} 
+                          alt="Author" 
+                          className="_post_img" 
+                        />
+                      </div>
+                      <div className="_feed_inner_timeline_post_box_txt">
+                        <h4 className="_feed_inner_timeline_post_box_title">
+                          {post.author ? `${post.author.first_name} ${post.author.last_name}` : 'Anonymous User'}
+                        </h4>
+                        <p className="_feed_inner_timeline_post_box_para">
+                          {post.created_at ? new Date(post.created_at).toLocaleDateString('en-GB') : 'Just now'} . <span className="text-capitalize">{post.privacy}</span>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <h4 className="_feed_inner_timeline_post_title mt-3">{post.text_content}</h4>
+                  
+                  <div className="_feed_inner_timeline_image mt-2">
+                    <img 
+                      src={post.image_url || DUMMY_POST_IMAGE} 
+                      alt="Attachment" 
+                      className="_time_img" 
+                    />
+                  </div>
+                </div>
+
+                {/* RESTORED COUNTERS AREA */}
+                <div className="_feed_inner_timeline_total_reacts _padd_r24 _padd_l24 _mar_b26" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div 
+                    className="_feed_inner_timeline_total_reacts_image" 
+                    onClick={() => handleGetPostEngagement(post.id)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <img src="/assets/images/react_img1.png" alt="" className="_react_img1" />
+                    <img src="/assets/images/react_img2.png" alt="" className="_react_img" />
+                    <p className="_feed_inner_timeline_total_reacts_para">
+                      {post.likes_count} Likes
+                    </p>
+                  </div>
+                  <div className="_feed_inner_timeline_total_reacts_txt">
+                    <p className="_feed_inner_timeline_total_reacts_para1" onClick={() => handleLoadComments(post.id)} style={{ cursor: 'pointer' }}>
+                      <a href="#0" onClick={(e) => e.preventDefault()}><span>{post.comments_count}</span> Comments</a>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Interaction Bars */}
+                <div className="_feed_inner_timeline_reaction">
+                  <button 
+                    className={`_feed_reaction ${post.is_liked_by_me ? '_feed_reaction_active' : ''}`} 
+                    onClick={() => handleToggleLikeOnPost(post.id)}
+                    style={{ background: 'none', border: 'none' }}
+                  >
+                    <span className="_feed_inner_timeline_reaction_link">
+                      <span>{post.is_liked_by_me ? 'Liked' : 'Like'}</span>
+                    </span>
+                  </button>
+                  <button 
+                    className="_feed_reaction" 
+                    onClick={() => handleLoadComments(post.id)}
+                    style={{ background: 'none', border: 'none' }}
+                  >
+                    <span className="_feed_inner_timeline_reaction_link">
+                      <span>View Comments</span>
+                    </span>
+                  </button>
+                </div>
+
+                {/* Dynamic Inline Comments & Replies Panel */}
+                <div className="px-4 mt-3">
+                  {activeComments[post.id]?.map((comment) => (
+                    <div key={comment.id} className="mb-3">
+                      
+                      {/* Top-Level Comment Block */}
+                      <div className="bg-light p-2 rounded d-flex gap-2 align-items-start" style={{ borderLeft: '3px solid #007bff' }}>
+                        <img 
+                          src={comment.user?.profile_image_url || DEFAULT_AVATAR} 
+                          onError={(e) => e.target.src = DEFAULT_AVATAR} 
+                          style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} 
+                          alt="Avatar" 
+                        />
+                        <div className="w-100">
+                          <div>
+                            <strong>{comment.user ? `${comment.user.first_name} ${comment.user.last_name}` : 'User'}: </strong>
+                            <span>{comment.text_content}</span>
+                          </div>
+                          
+                          {/* Top-Level Comment Interactive Actions Tray */}
+                          <div className="text-muted mt-1" style={{ fontSize: '11px' }}>
+                            <span className="me-3" style={{ cursor: 'pointer', fontWeight: comment.is_liked_by_me ? 'bold' : 'normal', color: comment.is_liked_by_me ? '#007bff' : 'inherit' }} onClick={() => handleToggleLikeOnComment(post.id, comment.id)}>
+                              {comment.is_liked_by_me ? 'Unlike' : 'Like'} ({comment.likes_count || 0})
+                            </span>
+                            <span className="me-3" style={{ cursor: 'pointer', fontWeight: '500' }} onClick={() => setActiveReplyBoxId(activeReplyBoxId === comment.id ? null : comment.id)}>
+                              Reply
+                            </span>
+                            <span style={{ cursor: 'pointer' }} onClick={() => handleGetCommentEngagement(comment.id)}>
+                              View Engagement
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* RENDERING NESTED CHILD REPLIES TREE LOOP */}
+                      {comment.replies && comment.replies.length > 0 && (
+                        <div className="ms-5 mt-2 ps-2" style={{ borderLeft: '2px solid #e4e6eb' }}>
+                          {comment.replies.map((reply) => (
+                            <div key={reply.id} className="bg-light p-2 rounded mb-2 d-flex gap-2 align-items-start" style={{ scale: '0.95' }}>
+                              <img 
+                                src={reply.user?.profile_image_url || DEFAULT_AVATAR} 
+                                onError={(e) => e.target.src = DEFAULT_AVATAR} 
+                                style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover' }} 
+                                alt="Reply Avatar" 
+                              />
+                              <div className="w-100">
+                                <div>
+                                  <strong>{reply.user ? `${reply.user.first_name} ${reply.user.last_name}` : 'User'}: </strong>
+                                  <span>{reply.text_content}</span>
+                                </div>
+                                <div className="text-muted mt-1" style={{ fontSize: '10px' }}>
+                                  <span className="me-3" style={{ cursor: 'pointer', fontWeight: reply.is_liked_by_me ? 'bold' : 'normal', color: reply.is_liked_by_me ? '#007bff' : 'inherit' }} onClick={() => handleToggleLikeOnComment(post.id, reply.id)}>
+                                    {reply.is_liked_by_me ? 'Unlike' : 'Like'} ({reply.likes_count || 0})
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Context Inline Reply Entry Input Field Trigger */}
+                      {activeReplyBoxId === comment.id && (
+                        <div className="input-group mt-2 ms-5 w-auto">
+                          <input 
+                            type="text" 
+                            className="form-control form-control-sm" 
+                            placeholder="Write a reply..."
+                            value={replyInputs[comment.id] || ''}
+                            onChange={(e) => setReplyInputs({ ...replyInputs, [comment.id]: e.target.value })}
+                            style={{ fontSize: '13px' }}
+                          />
+                          <button className="btn btn-secondary btn-sm" type="button" onClick={() => handleAddComment(post.id, comment.id)}>
+                            Reply
+                          </button>
+                        </div>
+                      )}
+
+                    </div>
+                  ))}
+
+                  {/* Base Top-Level Comment Input Field */}
+                  <div className="input-group mt-2">
+                    <input 
+                      type="text" 
+                      className="form-control" 
+                      placeholder="Write a comment..."
+                      value={commentInputs[post.id] || ''}
+                      onChange={(e) => setCommentInputs({ ...commentInputs, [post.id]: e.target.value })}
+                      style={{ borderRadius: '6px 0 0 6px', fontSize: '14px' }}
+                    />
+                    <button className="btn btn-primary" type="button" onClick={() => handleAddComment(post.id)} style={{ borderRadius: '0 6px 6px 0' }}>
+                      Comment
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            ))
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}

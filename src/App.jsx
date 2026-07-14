@@ -10,6 +10,15 @@ import Feed from './components/feed'
 import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 
+// Protected Route wrapper component
+const ProtectedRoute = ({ children }) => {
+  const token = localStorage.getItem('access_token');
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+};
+
 function App() {
   return (
     <Router>
@@ -20,7 +29,11 @@ function App() {
         {/* Core application routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/feed" element={<Feed />} />
+        <Route path="/feed" element={
+          <ProtectedRoute>
+            <Feed />
+          </ProtectedRoute>
+        } />
         
         {/* Catch-all fallback for undefined URLs */}
         <Route path="*" element={<div className="p-10 text-center">404 - Page Not Found</div>} />

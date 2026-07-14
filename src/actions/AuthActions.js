@@ -7,7 +7,7 @@ export default class AuthActions {
      */
     static registerUser(payload, history) {
         return axios({
-            url: `${API_SERVER}/auth/register/`,
+            url: `${API_SERVER}/auth/register`,
             method: "POST",
             data: payload
         }).then((response) => {
@@ -21,7 +21,7 @@ export default class AuthActions {
      */
     static loginUser(payload, history) {
         return axios({
-            url: `${API_SERVER}/auth/login/`,
+            url: `${API_SERVER}/auth/login`,
             method: "POST",
             data: payload
         }).then((response) => {
