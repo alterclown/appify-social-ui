@@ -1,7 +1,5 @@
-// Detect if the app is running in development or production mode
 const IS_DEV = import.meta.env.DEV;
 
-// Define your backend URLs
 const DEV_API_URL = "/api"; 
 const PROD_API_URL = "https://api.yourdomain.com/api";
 
