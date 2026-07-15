@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import AuthActions from '../actions/AuthActions'; // Ensure this contains getMe or getProfile
+import AuthActions from '../actions/AuthActions'; 
 
-// Import all required background shapes and illustrations
+
 import shape1 from '../assets/images/shape1.svg';
 import darkShape from '../assets/images/dark_shape.svg';
 import shape2 from '../assets/images/shape2.svg';
@@ -18,18 +18,18 @@ import googleIcon from '../assets/images/google.svg';
 export default function Login() {
   const navigate = useNavigate();
 
-  // Form State
+
   const [formData, setFormData] = useState({
     email: '',
     password: '',
     rememberMe: true
   });
 
-  // Track field validation errors individually
+
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
-  // Handle Input Changes
+
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     const finalValue = type === 'checkbox' || type === 'radio' ? checked : value;
@@ -39,7 +39,7 @@ export default function Login() {
       [name]: finalValue
     }));
 
-    // Dynamic error removal as the user modifies text
+
     if (errors[name]) {
       setErrors((prev) => ({
         ...prev,
@@ -48,14 +48,14 @@ export default function Login() {
     }
   };
 
-  // Form Submission and Validation
+ 
   const handleLogin = async (e) => {
   e.preventDefault();
 
   const { email, password } = formData;
   const validationErrors = {};
 
-  // Validation Checks
+
   if (!email.trim()) {
     validationErrors.email = 'Email address is required.';
   } else {
@@ -69,7 +69,7 @@ export default function Login() {
     validationErrors.password = 'Password is required.';
   }
 
-  // Stop execution if individual field failures exist
+
   if (Object.keys(validationErrors).length > 0) {
     setErrors(validationErrors);
     toast.error('Please fix the errors below.');
@@ -84,7 +84,7 @@ export default function Login() {
   try {
     setLoading(true);
 
-    // 1. Call Login API
+
     const loginResponse = await AuthActions.loginUser(payload);
     const loginData = loginResponse && loginResponse.data ? loginResponse.data : loginResponse;
 
@@ -92,24 +92,19 @@ export default function Login() {
       const token = loginData.data?.access_token;
       
       if (token) {
-        // Store token immediately to preserve authentication state context
         localStorage.setItem('access_token', token);
 
         try {
-          // 2. Call Profile "/me" API passing the fresh token down directly 
-          // to circumvent localStorage write asynchronous sync latency
           const profileResponse = await AuthActions.getMyProfile(token); 
           const profileData = profileResponse && profileResponse.data ? profileResponse.data : profileResponse;
 
           if (profileData && profileData.success === true) {
             const user = profileData.data;
             
-            // Persist profile variables cleanly so feed/navigation structures can read them
             localStorage.setItem('user_first_name', user.first_name);
             localStorage.setItem('user_last_name', user.last_name);
             localStorage.setItem('user_email', user.email);
 
-            // Personalized validation welcome toast greeting banner
             toast.success(`Welcome back, ${user.first_name} ${user.last_name}!`);
           } else {
             toast.success('Login successful!');
@@ -122,7 +117,6 @@ export default function Login() {
 
       setErrors({});
       
-      // Timeout buffer gives the success toast animation time to clear smoothly
       setTimeout(() => {
         navigate('/feed');
       }, 1500);

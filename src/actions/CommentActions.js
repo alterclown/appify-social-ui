@@ -2,9 +2,6 @@ import axios from "axios";
 import { API_SERVER } from "../constants/ServerConfig";
 
 export default class CommentActions {
-    /**
-     * POST: Add Comment to Post
-     */
     static addCommentToPost(postId, payload) {
         const token = localStorage.getItem("access_token");
         return axios({
@@ -17,9 +14,7 @@ export default class CommentActions {
         });
     }
 
-    /**
-     * GET: Get Comments for Post
-     */
+
     static getCommentsForPost(postId) {
         const token = localStorage.getItem("access_token");
         return axios({
@@ -31,9 +26,6 @@ export default class CommentActions {
         });
     }
 
-    /**
-     * POST: Toggle Like on Comment
-     */
     static toggleLikeOnComment(commentId) {
         const token = localStorage.getItem("access_token");
         return axios({
@@ -45,9 +37,6 @@ export default class CommentActions {
         });
     }
 
-    /**
-     * GET: Get Comment Engagement (Likers)
-     */
     static getCommentEngagement(commentId) {
         const token = localStorage.getItem("access_token");
         return axios({

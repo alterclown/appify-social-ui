@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify'; // Imported ToastContainer just in case
-import 'react-toastify/dist/ReactToastify.css'; // Ensure CSS is present
+import { toast, ToastContainer } from 'react-toastify'; 
+import 'react-toastify/dist/ReactToastify.css';
 import AuthActions from '../actions/AuthActions'; 
 
-// Import all required background shapes and illustrations
+
 import shape1 from '../assets/images/shape1.svg';
 import darkShape from '../assets/images/dark_shape.svg';
 import shape2 from '../assets/images/shape2.svg';
@@ -19,7 +19,7 @@ import googleIcon from '../assets/images/google.svg';
 export default function Register() {
   const navigate = useNavigate(); 
 
-  // Form State
+ 
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -29,11 +29,11 @@ export default function Register() {
     agreeToTerms: true
   });
 
-  // Track field validation errors individually
+
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
-  // Handle Input Changes
+
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     const finalValue = type === 'checkbox' || type === 'radio' ? checked : value;
@@ -43,7 +43,6 @@ export default function Register() {
       [name]: finalValue
     }));
 
-    // Dynamically clear an input field's error when the user starts typing again
     if (errors[name]) {
       setErrors((prev) => ({
         ...prev,
@@ -52,14 +51,12 @@ export default function Register() {
     }
   };
 
-  // Form Submission and Validation
   const handleRegister = async (e) => {
     e.preventDefault();
 
     const { firstName, lastName, email, password, repeatPassword, agreeToTerms } = formData;
     const validationErrors = {};
 
-    // 1. Accumulate Validation Checks
     if (!firstName.trim()) {
       validationErrors.firstName = 'First name is required.';
     }
@@ -86,14 +83,12 @@ export default function Register() {
       validationErrors.agreeToTerms = 'You must agree to the terms and conditions.';
     }
 
-    // If there are any validation issues, prevent submission and map errors to the UI
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       toast.error('Please fix the validation errors below.');
       return;
     }
 
-    // 2. Prepare Payload matching your cURL schema
     const payload = {
       first_name: firstName.trim(),
       last_name: lastName.trim(),
@@ -104,19 +99,14 @@ export default function Register() {
     try {
       setLoading(true);
       
-      // Call Auth API
       const response = await AuthActions.registerUser(payload);
       const responseData = response && response.data ? response.data : response;
       
       if (responseData && responseData.success === true) {
-        // Show the success toast message immediately
         toast.success('Registration successful! Redirecting to login...');
-        
-        // Clear form inputs and error memory space
         setFormData({ firstName: '', lastName: '', email: '', password: '', repeatPassword: '', agreeToTerms: true });
         setErrors({});
         
-        // Redirect to login page after 2 seconds so the animation clears nicely
         setTimeout(() => {
           navigate('/login');
         }, 2000);

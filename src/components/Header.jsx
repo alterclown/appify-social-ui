@@ -4,15 +4,15 @@ import { Link, useNavigate } from 'react-router-dom';
 export default function Header() {
   const navigate = useNavigate();
   
-  // States to manage dropdown visibilities
+
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isNotifyOpen, setIsNotifyOpen] = useState(false);
   
-  // Refs to detect clicks outside of the dropdown elements
+
   const dropdownRef = useRef(null);
   const notifyRef = useRef(null);
 
-  // Get user info inside the component
+
   const firstName = localStorage.getItem('user_first_name') || '';
   const lastName = localStorage.getItem('user_last_name') || '';
   const fullName = `${firstName} ${lastName}`.trim() || 'Guest User';
@@ -23,20 +23,20 @@ export default function Header() {
     navigate('/login'); 
   };
 
-  // Toggle functions
+
   const toggleDropdown = (e) => {
     e.stopPropagation();
     setIsDropdownOpen(!isDropdownOpen);
-    setIsNotifyOpen(false); // Close notification when opening profile
+    setIsNotifyOpen(false); 
   };
 
   const toggleNotify = (e) => {
     e.stopPropagation();
     setIsNotifyOpen(!isNotifyOpen);
-    setIsDropdownOpen(false); // Close profile when opening notification
+    setIsDropdownOpen(false); 
   };
 
-  // Close dropdowns automatically when clicking outside
+
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {

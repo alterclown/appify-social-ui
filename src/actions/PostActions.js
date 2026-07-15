@@ -2,9 +2,6 @@ import axios from "axios";
 import { API_SERVER } from "../constants/ServerConfig";
 
 export default class PostActions {
-    /**
-     * POST: Create Post
-     */
     static createPost(payload) {
         const token = localStorage.getItem("access_token");
         return axios({
@@ -17,9 +14,7 @@ export default class PostActions {
         });
     }
 
-    /**
-     * GET: Get Main Feed
-     */
+
     static getMainFeed(params = {}) {
         const token = localStorage.getItem("access_token");
         return axios({
@@ -28,13 +23,11 @@ export default class PostActions {
             headers: {
                 Authorization: `Bearer ${token}`
             },
-            params: params // Supports pagination/limit queries if needed
+            params: params 
         });
     }
 
-    /**
-     * POST: Toggle Like on Post
-     */
+
     static toggleLikeOnPost(postId) {
         const token = localStorage.getItem("access_token");
         return axios({
@@ -46,9 +39,7 @@ export default class PostActions {
         });
     }
 
-    /**
-     * GET: Get Post Engagement (Likers)
-     */
+
     static getPostEngagement(postId) {
         const token = localStorage.getItem("access_token");
         return axios({

@@ -2,9 +2,6 @@ import axios from "axios";
 import { API_SERVER } from "../constants/ServerConfig";
 
 export default class AuthActions {
-    /**
-     * POST: Register User
-     */
     static registerUser(payload, history) {
         return axios({
             url: `${API_SERVER}/auth/register`,
@@ -16,9 +13,7 @@ export default class AuthActions {
         });
     }
 
-    /**
-     * POST: Login User
-     */
+
     static loginUser(payload, history) {
         return axios({
             url: `${API_SERVER}/auth/login`,
@@ -33,14 +28,12 @@ export default class AuthActions {
         });
     }
 
-    /**
-     * GET: Get My Profile
-     */
+ 
     static getMyProfile(directToken = null) {
     const token = directToken || localStorage.getItem("access_token");
     
     return axios({
-        url: `${API_SERVER}/auth/me`, // Removed the trailing slash to match your curl blueprint
+        url: `${API_SERVER}/auth/me`, 
         method: "GET",
         headers: {
             Authorization: `Bearer ${token}`
